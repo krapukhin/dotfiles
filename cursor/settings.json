@@ -1,0 +1,192 @@
+{
+    // ============================================
+    // Remote SSH - Настройки удаленного подключения
+    // ============================================
+    "remote.SSH.defaultExtensions": [
+        "Git Graph",
+        "Jupyter",
+        "Python",
+        "Visual Studio IntelliCode",
+        "Pylance",
+        "Excel Viewer"
+    ],
+    "remote.SSH.connectTimeout": 60,
+    "remote.SSH.maxReconnectionAttempts": 5,
+    "remote.SSH.lockfilesInTmp": true,
+    "remote.downloadExtensionsLocally": true,
+    "remote.autoForwardPortsSource": "hybrid",
+    "remote.restoreForwardedPorts": true,
+
+    // ============================================
+    // Notebook/Jupyter - Настройки для работы с ноутбуками
+    // ============================================
+    "notebook.cellToolbarLocation": {
+        "default": "right",
+        "jupyter-notebook": "left"
+    },
+    "notebook.lineNumbers": "on",
+    "notebook.formatOnSave.enabled": false,
+    "notebook.stickyScroll.enabled": true,
+    "notebook.defaultFormatter": "charliermarsh.ruff",
+    "notebook.find.filters": {
+        "markupSource": true,
+        "markupPreview": true,
+        "codeSource": true,
+        "codeOutput": true,
+        "notebook.experimental.find.scope.enabled": true
+    },
+    "jupyter.askForKernelRestart": false,
+    "jupyter.alwaysTrustNotebooks": true,
+    "jupyter.interactiveWindow.textEditor.executeSelection": true,
+    "jupyter.notebookFileRoot": "${workspaceFolder}",
+
+    // ============================================
+    // Python - Настройки для работы с Python
+    // ============================================
+    "[python]": {
+        "editor.defaultFormatter": "charliermarsh.ruff",
+        "editor.formatOnType": true
+    },
+    "python.terminal.activateEnvInCurrentTerminal": true,
+    "python.analysis.typeCheckingMode": "basic",
+    "python.analysis.diagnosticMode": "workspace",
+    "python.analysis.autoFormatStrings": true,
+    "python.analysis.inlayHints.functionReturnTypes": true,
+    "python.analysis.inlayHints.variableTypes": true,
+
+    // ============================================
+    // Ruff - Настройки линтера и форматтера Ruff
+    // ============================================
+    "ruff.nativeServer": true,
+    "ruff.path": [
+        "/opt/homebrew/bin/ruff"
+    ],
+
+    // ============================================
+    // Editor - Общие настройки редактора
+    // ============================================
+    "editor.formatOnSave": false,
+    "editor.formatOnType": true,
+    "editor.inlineSuggest.enabled": true,
+    "editor.accessibilitySupport": "off",
+    "editor.stickyScroll.enabled": true,
+    "editor.renderWhitespace": "all",
+    "editor.unicodeHighlight.allowedLocales": {
+        "ru": true
+    },
+    "[json]": {
+        "editor.defaultFormatter": "vscode.json-language-features"
+    },
+    "[html]": {
+        "editor.defaultFormatter": "mohd-akram.vscode-html-format"
+    },
+
+    // ============================================
+    // Vim - Настройки Vim расширения
+    // ============================================
+    "vim.vimrc.enable": true,
+    "vim.hlsearch": true,
+    "vim.useSystemClipboard": true,
+    "vim.highlightedyank.enable": true,
+    "vim.highlightedyank.duration": 200,
+    "vim.leader": "<space>",
+    "vim.easymotion": true,
+    "vim.incsearch": true,
+    "vim.smartRelativeLine": true,
+
+    // ============================================
+    // Git - Настройки системы контроля версий
+    // ============================================
+    "git.autofetch": true,
+
+    // ============================================
+    // Workbench/UI - Настройки интерфейса
+    // ============================================
+    "workbench.editorAssociations": {
+        "*.ipynb": "jupyter-notebook",
+        "*.jpg": "imagePreview.previewEditor",
+        "*.png": "imagePreview.previewEditor",
+        "*.toml": "default"
+    },
+    "workbench.colorCustomizations": {
+        "statusBar.background": "#005f5f",
+        "statusBar.noFolderBackground": "#005f5f",
+        "statusBar.debuggingBackground": "#005f5f"
+    },
+    "workbench.activityBar.location": "hidden",
+    "workbench.tree.enableStickyScroll": true,
+    "workbench.editorLargeFileConfirmation": 50,
+    "window.zoomLevel": 1,
+    "window.customTitleBarVisibility": "auto",
+
+    // ============================================
+    // Terminal - Настройки терминала
+    // ============================================
+    "terminal.integrated.stickyScroll.enabled": true,
+
+    // ============================================
+    // Files - Настройки работы с файлами
+    // ============================================
+    "files.autoSave": "afterDelay",
+    "files.autoSaveDelay": 10000,
+    "files.exclude": {
+        "**/.git": true,
+        "**/__pycache__": true,
+        "**/*.pyc": true,
+        "**/.pytest_cache": true,
+        "**/.ruff_cache": true,
+        "**/node_modules": true
+    },
+    "files.watcherExclude": {
+        "**/.git/objects/**": true,
+        "**/.venv/**": true,
+        "**/node_modules/**": true
+    },
+    "explorer.confirmDragAndDrop": false,
+
+    // ============================================
+    // Search - Настройки поиска
+    // ============================================
+    "search.exclude": {
+        "**/.venv": true,
+        "**/.git": true,
+        "**/node_modules": true,
+        "**/*.log": true
+    },
+
+    // ============================================
+    // Cursor - Специфичные настройки Cursor AI
+    // ============================================
+    "cursor.cpp.disabledLanguages": [
+        "plaintext",
+        "markdown",
+        "scminput",
+        "yaml"
+    ],
+    "cursor.aipreview.enabled": true,
+    "cursor.composer.shouldChimeAfterChatFinishes": true,
+    "cursor.cpp.enablePartialAccepts": true,
+    "cursor.general.globalCursorIgnoreList": [
+        "**/.env",
+        "**/.env.*",
+        "**/credentials.json",
+        "**/credentials.*.json",
+        "**/secret.json",
+        "**/secrets.json",
+        "**/*.key",
+        "**/*.pem",
+        "**/*.pfx",
+        "**/*.p12",
+        "**/*.crt",
+        "**/*.cer",
+        "**/id_rsa",
+        "**/id_dsa",
+        "**/.ssh/id_*",
+        ".venv/*"
+    ],
+
+    // ============================================
+    // Other - Прочие настройки
+    // ============================================
+    "nvidia-smi.drawtype": "bar"
+}
