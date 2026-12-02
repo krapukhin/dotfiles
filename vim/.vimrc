@@ -55,24 +55,45 @@ set noerrorbells visualbell t_vb=
 " Включить поддержку мыши. Лучше не привыкать к этому, но иногда бывает удобно.
 set mouse+=a
 
-" Использовать пробелы вместо табуляции
-set expandtab
-" Размер отступа — 4 пробела (или 2, если предпочитаете)
-set shiftwidth=4
-set tabstop=4
-set softtabstop=4
-" Умные отступы
+" По умолчанию отступ в четыре пробела. Правила типа файла могут его менять.
+set expandtab shiftwidth=4 tabstop=4 softtabstop=4
 set autoindent
-set smartindent
+filetype plugin indent on
 
-" Сохранять историю изменений в файл, чтобы можно было откатить
-" изменения даже после закрытия и повторного открытия файла
+" Хранить историю отмены между запусками Vim. Создай каталог командой
+" mkdir -m 700 -p ~/.vim/undodir
 set undofile
 set undodir=~/.vim/undodir
-" Создать директорию, если её нет (выполнить в терминале: mkdir -p ~/.vim/undodir)
-" Копировать в системный буфер обмена (чтобы вставлять в другие приложения)
-" set clipboard=unnamedplus  " Linux
-set clipboard=unnamed     " macOS (если unnamedplus не работает)
+
+" Копировать обычный yank в системный буфер, не затрагивая его при удалении.
+let s:clipboard_command = ''
+if (has('mac') || has('macunix')) && executable('pbcopy')
+  let s:clipboard_command = 'pbcopy'
+elseif !has('clipboard') && executable('xclip') && !empty($DISPLAY)
+  let s:clipboard_command = 'xclip -selection clipboard -in'
+endif
+
+if has('clipboard') || !empty(s:clipboard_command)
+  function! s:CopyYankToClipboard() abort
+    if v:event.operator !=# 'y' || !empty(v:event.regname)
+      return
+    endif
+    if empty(s:clipboard_command)
+      call setreg('+', v:event.regcontents, v:event.regtype)
+      return
+    endif
+    let text = join(v:event.regcontents, "\n")
+    if v:event.regtype ==# 'V'
+      let text .= "\n"
+    endif
+    call system(s:clipboard_command . ' >/dev/null 2>&1', text)
+  endfunction
+
+  augroup SystemClipboardYank
+    autocmd!
+    autocmd TextYankPost * call <SID>CopyYankToClipboard()
+  augroup END
+endif
 
 " Подсвечивать результаты поиска
 set hlsearch
@@ -86,10 +107,12 @@ set scrolloff=5
 " Показывать колонку курсора (опционально, может мешать)
 " set cursorcolumn
 
-" Автоматически перечитывать файл, если он изменился извне
+" Перечитывать внешние изменения, только если в буфере нет несохранённых правок.
 set autoread
-" Проверять изменения при переключении буферов
-au FocusGained,BufEnter * :silent! !
+augroup ReloadExternalChanges
+  autocmd!
+  autocmd FocusGained,BufEnter * checktime
+augroup END
 
 " Показывать автодополнение в командной строке
 set wildmenu
@@ -131,28 +154,12 @@ nnoremap <leader>p :set paste<CR>p:set nopaste<CR>
 set showmatch
 set matchtime=2
 
-" Улучшенная работа с файлами
-set encoding=utf-8
-set fileencoding=utf-8
-set fileencodings=utf-8
-
 " Время ожидания для комбинаций клавиш (уменьшить для более быстрого отклика)
 set timeoutlen=500
 
-" Попытка отучить себя использовать стрелки для перемещения.
-" Это не единственная вредная привычка — например, постоянно держать h/j/k/l
-" вместо более эффективных команд — тоже вредно. Стрелки можно “отучить” через .vimrc, 
-" другие привычки — сложнее.
-" Делаем это в normal mode...
-" nnoremap <Left>  :echoe "Используй h"<CR>
-" nnoremap <Right> :echoe "Используй l"<CR>
-" nnoremap <Up>    :echoe "Используй k"<CR>
-" nnoremap <Down>  :echoe "Используй j"<CR>
-" ...и в insert mode
-" inoremap <Left>  <ESC>:echoe "Используй h"<CR>
-" inoremap <Right> <ESC>:echoe "Используй l"<CR>
-" inoremap <Up>    <ESC>:echoe "Используй k"<CR>
-" inoremap <Down>  <ESC>:echoe "Используй j"<CR>
+" Разорвать строку перед курсором и вернуться в обычный режим.
+nnoremap K i<CR><Esc>
+nnoremap Л i<CR><Esc>
 
 set keymap=russian-jcukenwin
 set iminsert=0
