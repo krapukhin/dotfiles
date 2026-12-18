@@ -1,0 +1,12 @@
+{
+  "defaultProvider": "openai-codex",
+  "defaultModel": "gpt-6.2-sol",
+  "theme": "system",
+  "packages": [
+    "npm:pi-fast",
+    "npm:pi-subagents",
+    "npm:pi-open-tui",
+    "npm:pi-ask-user",
+    "npm:@anorebel/pi-ano-prompt-stash"
+  ]
+}

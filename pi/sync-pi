@@ -1,0 +1,59 @@
+#!/usr/bin/env python3
+import json
+import os
+import shutil
+import tempfile
+from pathlib import Path
+
+repo = Path(__file__).resolve().parent
+agent = Path(os.environ.get("PI_CODING_AGENT_DIR", Path.home() / ".pi/agent")).expanduser()
+
+
+def load(path):
+    return json.loads(path.read_text()) if path.exists() else {}
+
+
+for name in ("settings.shared.json", "models.shared.json", "open-tui.json", "AGENTS.md", "agents", "prompts", "skills"):
+    if not (repo / name).exists():
+        raise SystemExit(f"Нет файла или каталога: {repo / name}")
+
+agent.mkdir(parents=True, exist_ok=True)
+backup = Path(tempfile.mkdtemp(prefix="sync-backup.", dir=agent))
+
+
+def update(name, value):
+    dest = agent / name
+    if load(dest) == value:
+        return
+    if dest.exists():
+        shutil.copy2(dest, backup / name)
+    with tempfile.NamedTemporaryFile(mode="w", dir=agent, delete=False) as tmp:
+        json.dump(value, tmp, indent=2, ensure_ascii=False)
+        tmp.write("\n")
+    os.replace(tmp.name, dest)
+
+
+settings = load(agent / "settings.json")
+settings.update(load(repo / "settings.shared.json"))
+update("settings.json", settings)
+
+models = load(agent / "models.json")
+providers = models.setdefault("providers", {})
+for name, shared in load(repo / "models.shared.json")["providers"].items():
+    providers.setdefault(name, {}).update({k: v for k, v in shared.items() if k != "apiKey"})
+update("models.json", models)
+update("open-tui.json", load(repo / "open-tui.json"))
+
+for name in ("AGENTS.md", "agents", "prompts", "skills"):
+    source, dest = repo / name, agent / name
+    if dest.is_symlink() and dest.resolve() == source.resolve():
+        continue
+    if dest.exists() or dest.is_symlink():
+        shutil.move(dest, backup / name)
+    dest.symlink_to(source, target_is_directory=source.is_dir())
+
+if any(backup.iterdir()):
+    print(f"Резервная копия: {backup}")
+else:
+    backup.rmdir()
+    print("Настройки уже синхронизированы.")
