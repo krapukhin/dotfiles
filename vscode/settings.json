@@ -1,0 +1,240 @@
+{
+    // ============================================
+    // Remote SSH – расширения и проброс портов
+    // ============================================
+    "remote.SSH.defaultExtensions": [
+        "ms-python.python",
+        "ms-python.vscode-pylance",
+        "ms-toolsai.jupyter",
+        "charliermarsh.ruff",
+        "mhutchie.git-graph"
+    ],
+    "remote.SSH.connectTimeout": 60,
+    "remote.SSH.maxReconnectionAttempts": 5,
+    "remote.restoreForwardedPorts": true,
+    "remote.downloadExtensionsLocally": true,
+    // Искать порты по запущенным процессам, а для части портов – по выводу терминала.
+    "remote.autoForwardPortsSource": "hybrid",
+
+    // ============================================
+    // Notebook и Jupyter – ячейки, поиск и виджеты
+    // ============================================
+    "notebook.cellToolbarLocation": {
+        "default": "right",
+        "jupyter-notebook": "left"
+    },
+    "notebook.lineNumbers": "on",
+    "notebook.stickyScroll.enabled": true,
+    // Форматировать вручную, чтобы правка одной ячейки не меняла весь ноутбук.
+    "notebook.formatOnSave.enabled": false,
+    "notebook.defaultFormatter": "charliermarsh.ruff",
+    // Искать и в исходном тексте ячеек, и в выводе, и в предпросмотре Markdown.
+    "notebook.find.filters": {
+        "markupSource": true,
+        "markupPreview": true,
+        "codeSource": true,
+        "codeOutput": true,
+        "notebook.experimental.find.scope.enabled": true
+    },
+    // Длинный вывод прокручивается. Без прокрутки действует лимит строк.
+    "notebook.output.scrolling": true,
+    "notebook.output.textLineLimit": 100,
+    "notebook.output.wordWrap": true,
+    "jupyter.askForKernelRestart": true,
+    // Разрешить загрузку скриптов для виджетов из этих CDN.
+    "jupyter.widgetScriptSources": ["jsdelivr.com", "unpkg.com"],
+
+    // ============================================
+    // Python – окружение, Pylance и Ruff
+    // ============================================
+    // Python Environments сам ищет .venv. Не задаём общий путь для проектов без окружения.
+    "python.terminal.activateEnvInCurrentTerminal": true,
+    "python.languageServer": "Pylance",
+    "python.analysis.typeCheckingMode": "basic",
+    "python.analysis.autoFormatStrings": true,
+    // Не проверять целиком большие ML-проекты при каждом запуске редактора.
+    "python.analysis.diagnosticMode": "openFilesOnly",
+    "python.analysis.inlayHints.functionReturnTypes": true,
+    "python.analysis.inlayHints.variableTypes": false,
+    "python.analysis.enablePytestSupport": true,
+    "[python]": {
+        "editor.defaultFormatter": "charliermarsh.ruff",
+        "editor.formatOnType": true,
+        "editor.rulers": [88]
+    },
+
+    // ============================================
+    // Editor – форматирование и подсказки
+    // ============================================
+    "editor.formatOnSave": true,
+    // При сохранении форматировать только строки, изменённые относительно Git.
+    "editor.formatOnSaveMode": "modifications",
+    "editor.formatOnType": true,
+    "editor.formatOnPaste": true,
+    "[json]": {
+        "editor.defaultFormatter": "vscode.json-language-features"
+    },
+    "[html]": {
+        "editor.defaultFormatter": "mohd-akram.vscode-html-format"
+    },
+    "emmet.optimizeStylesheetParsing": false,
+    "editor.suggestSelection": "first",
+    "editor.inlineSuggest.enabled": true,
+    "editor.accessibilitySupport": "off",
+    "editor.stickyScroll.enabled": true,
+    "editor.minimap.enabled": false,
+    "editor.renderWhitespace": "all",
+    // Не подсвечивать буквы русского алфавита как подозрительные символы Unicode.
+    "editor.unicodeHighlight.allowedLocales": {
+        "ru": true
+    },
+
+    // ============================================
+    // Vim – поиск, буфер обмена и клавиши
+    // ============================================
+    "vim.vimrc.enable": true,
+    "vim.hlsearch": true,
+    "vim.incsearch": true,
+    "vim.easymotion": true,
+    "vim.useSystemClipboard": true,
+    "vim.autoSwitchInputMethod.enable": false,
+    "vim.leader": "<space>",
+    // Ctrl+A и Ctrl+F обрабатывает VS Code, остальные сочетания с Ctrl – Vim.
+    "vim.useCtrlKeys": true,
+    "vim.handleKeys": {
+        "<C-a>": false,
+        "<C-f>": false
+    },
+    "vim.insertModeKeyBindings": [
+        { "before": ["j", "j"], "after": ["<Esc>"] }
+    ],
+    // Пробел + d удаляет строку, Ctrl+N снимает подсветку поиска, K разрывает строку.
+    "vim.normalModeKeyBindingsNonRecursive": [
+        { "before": ["<leader>", "d"], "after": ["d", "d"] },
+        { "before": ["<C-n>"], "commands": [":nohl"] },
+        { "before": ["K"], "commands": ["lineBreakInsert"], "silent": true }
+    ],
+
+    // ============================================
+    // Git – защита веток и просмотр изменений
+    // ============================================
+    // Обновлять сведения об удалённых ветках без слияния изменений.
+    "git.autofetch": true,
+    // Спрашивать перед коммитом через интерфейс VS Code. На Git в терминале не влияет.
+    "git.branchProtection": ["main", "master"],
+    "git.branchProtectionPrompt": "alwaysPrompt",
+    "git.decorations.enabled": true,
+    "scm.diffDecorations": "all",
+    "diffEditor.ignoreTrimWhitespace": false,
+
+    // ============================================
+    // Автодополнение – подсказки от GitHub Copilot
+    // ============================================
+    "github.copilot.enable": {
+        "*": true,
+        "plaintext": false,
+        "markdown": false,
+        "scminput": false,
+        "yaml": false,
+        "python": true
+    },
+    // Пока Continue установлен, не дублировать подсказки Copilot.
+    "continue.enableTabAutocomplete": false,
+
+    // ============================================
+    // Workbench – редакторы файлов и интерфейс
+    // ============================================
+    "workbench.editorAssociations": {
+        "*.copilotmd": "vscode.markdown.preview.editor",
+        "*.ipynb": "jupyter-notebook",
+        "*.jpg": "imagePreview.previewEditor",
+        "*.png": "imagePreview.previewEditor",
+        "*.toml": "default",
+        "*.md": "vscode.markdown.editor"
+    },
+    "workbench.activityBar.location": "top",
+    "workbench.tree.enableStickyScroll": true,
+    "workbench.editorLargeFileConfirmation": 50,
+    "window.customTitleBarVisibility": "auto",
+    // До 100 записей истории на файл размером до 10 МБ.
+    "workbench.localHistory.enabled": true,
+    "workbench.localHistory.maxFileSize": 10240,
+    "workbench.localHistory.maxFileEntries": 100,
+    // Переключать тему редактора вместе с системной темой.
+    "window.systemColorTheme": "auto",
+    "window.autoDetectColorScheme": true,
+    "workbench.colorTheme": "Default High Contrast Light",
+    "workbench.preferredDarkColorTheme": "One Dark Modern",
+    "workbench.preferredLightColorTheme": "Default High Contrast Light",
+    "workbench.colorCustomizations": {
+        "statusBar.background": "#005f5f",
+        "statusBar.noFolderBackground": "#005f5f",
+        "statusBar.debuggingBackground": "#005f5f"
+    },
+    "markdown-preview-enhanced.exportColorScheme": "auto",
+
+    // ============================================
+    // Terminal – окружение и закрепление команд
+    // ============================================
+    "terminal.integrated.inheritEnv": false,
+    "terminal.integrated.stickyScroll.enabled": true,
+
+    // ============================================
+    // Files – автосохранение и наблюдение за файлами
+    // ============================================
+    // Сохранять файл через 10 секунд после последней правки.
+    "files.autoSave": "afterDelay",
+    "files.autoSaveDelay": 10000,
+    "explorer.confirmDragAndDrop": false,
+    // Спрашивать при открытии недоверенных файлов в доверенном окне.
+    "security.workspace.trust.untrustedFiles": "prompt",
+    // Скрывать только служебные каталоги. Окружения и результаты экспериментов видны.
+    "files.exclude": {
+        "**/__pycache__": true,
+        "**/*.pyc": true,
+        "**/.pytest_cache": true,
+        "**/.ruff_cache": true,
+        "**/.mypy_cache": true,
+        "**/.ipynb_checkpoints": true
+    },
+    // Не отслеживать изменения в окружениях, кэшах и результатах ML-экспериментов.
+    // Исключения не скрывают файлы в проводнике и поиске.
+    "files.watcherExclude": {
+        "**/.git/objects/**": true,
+        "**/.git/subtree-cache/**": true,
+        "**/node_modules/**": true,
+        "**/.venv/**": true,
+        "**/venv/**": true,
+        "**/__pycache__/**": true,
+        "**/.pytest_cache/**": true,
+        "**/.mypy_cache/**": true,
+        "**/.ruff_cache/**": true,
+        "**/.ipynb_checkpoints/**": true,
+        "**/.cache/**": true,
+        "**/.tox/**": true,
+        "**/wandb/**": true,
+        "**/mlruns/**": true
+    },
+
+    // ============================================
+    // Search – не искать в окружениях, кэшах и логах экспериментов
+    // ============================================
+    "search.exclude": {
+        "**/.venv": true,
+        "**/venv": true,
+        "**/__pycache__": true,
+        "**/.pytest_cache": true,
+        "**/.mypy_cache": true,
+        "**/.ruff_cache": true,
+        "**/.ipynb_checkpoints": true,
+        "**/node_modules": true,
+        "**/wandb": true,
+        "**/mlruns": true,
+        "**/*.log": true
+    },
+
+    // ============================================
+    // NVIDIA – отображение загрузки GPU
+    // ============================================
+    "nvidia-smi.drawtype": "bar"
+}

@@ -1,12 +1,16 @@
 {
   "defaultProvider": "openai-codex",
-  "defaultModel": "gpt-6.2-sol",
+  "defaultModel": "gpt-6.3-astra",
+  "defaultThinkingLevel": "medium",
+  "hideThinkingBlock": true,
   "theme": "system",
   "packages": [
     "npm:pi-fast",
     "npm:pi-subagents",
     "npm:pi-open-tui",
     "npm:pi-ask-user",
-    "npm:@anorebel/pi-ano-prompt-stash"
+    "npm:@anorebel/pi-ano-prompt-stash",
+    "npm:pi-chrome",
+    "npm:@narumitw/pi-stamp"
   ]
 }

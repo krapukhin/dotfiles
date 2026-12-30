@@ -2,7 +2,7 @@
 name: astra-expert
 description: On-request independent second opinion, architecture planning, or read-only review of a Python/ML project
 model: "openai-codex/gpt-6.3-astra"
-thinking: high
+thinking: max
 tools: read, grep, find, ls
 extensions: []
 defaultContext: fresh

@@ -2,28 +2,31 @@
   "enabled": true,
   "header": true,
   "inlineFooter": false,
+  "floatingAutocomplete": false,
   "copyButtons": true,
   "settingsLanguage": "en",
   "cursorStyle": "bar",
   "icons": {
-    "mode": "unicode"
+    "mode": "unicode",
+    "style": "classic"
   },
   "footerCwdFormat": "auto",
   "footerSegments": {
-    "cwd": true,
-    "hostname": true,
-    "sessionName": true,
-    "gitBranch": true,
-    "gitStatus": true,
+    "cwd": false,
+    "hostname": false,
+    "sessionName": false,
+    "gitBranch": false,
+    "gitStatus": false,
     "gitCommit": false,
-    "runtime": true,
+    "runtime": false,
     "context": true,
-    "contextBar": true,
-    "tokens": true,
-    "cost": true,
+    "contextBar": false,
+    "tokens": false,
+    "cost": false,
     "liveTps": true,
     "extensionSegments": true,
     "extensionStatuses": true,
+    "extensionStatusesInMainRow": true,
     "capitalizeProviderName": true,
     "nerdIconSpacing": false
   },
@@ -32,9 +35,9 @@
     "tps": true,
     "ttft": true,
     "duration": true,
-    "tokens": true,
+    "tokens": false,
     "stalls": true,
-    "cost": true
+    "cost": false
   },
   "thinkingPeek": {
     "lines": 1

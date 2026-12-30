@@ -1,59 +1,239 @@
 #!/usr/bin/env python3
+"""Сверить и подключить настройки Pi и выбранные глобальные скиллы."""
+
+import argparse
+import hashlib
 import json
+import logging
 import os
-import shutil
 import tempfile
+from dataclasses import dataclass
 from pathlib import Path
-
-repo = Path(__file__).resolve().parent
-agent = Path(os.environ.get("PI_CODING_AGENT_DIR", Path.home() / ".pi/agent")).expanduser()
+from typing import Optional
 
 
-def load(path):
-    return json.loads(path.read_text()) if path.exists() else {}
+PI = Path(__file__).resolve().parent
+SKILLS = ('flow-spec', 'flow-plan', 'flow-tasks', 'flow-work', 'flow-review',
+          'handoff', 'procommit', 'weekly-review', 'free-expert-choose', 'fix-pi-open-tui')
+RESOURCES = {
+    'flow-spec': 'template.md', 'flow-plan': 'template.md',
+    'flow-tasks': 'template.md', 'flow-review': 'template.md',
+    'free-expert-choose': 'scripts/select_model.py', 'fix-pi-open-tui': 'footer.patch',
+}
+CONFIGS = ('settings.json', 'models.json', 'open-tui.json')
+logger = logging.getLogger(__name__)
 
 
-for name in ("settings.shared.json", "models.shared.json", "open-tui.json", "AGENTS.md", "agents", "prompts", "skills"):
-    if not (repo / name).exists():
-        raise SystemExit(f"Нет файла или каталога: {repo / name}")
+@dataclass
+class Change:
+    dest: Path
+    source: Optional[Path] = None
+    content: Optional[bytes] = None
 
-agent.mkdir(parents=True, exist_ok=True)
-backup = Path(tempfile.mkdtemp(prefix="sync-backup.", dir=agent))
+    @property
+    def conflict(self) -> bool:
+        return self.content is None and os.path.lexists(self.dest)
 
-
-def update(name, value):
-    dest = agent / name
-    if load(dest) == value:
-        return
-    if dest.exists():
-        shutil.copy2(dest, backup / name)
-    with tempfile.NamedTemporaryFile(mode="w", dir=agent, delete=False) as tmp:
-        json.dump(value, tmp, indent=2, ensure_ascii=False)
-        tmp.write("\n")
-    os.replace(tmp.name, dest)
+    def expected(self) -> str:
+        if self.source is not None:
+            return f'link:{self.source}'
+        if self.content is not None:
+            return hashlib.sha256(self.content).hexdigest()
+        return 'absent'
 
 
-settings = load(agent / "settings.json")
-settings.update(load(repo / "settings.shared.json"))
-update("settings.json", settings)
+def load(path: Path) -> dict:
+    value = json.loads(path.read_text(encoding='utf-8'))
+    if not isinstance(value, dict):
+        raise ValueError(f'Ожидался JSON-объект: {path}')
+    return value
 
-models = load(agent / "models.json")
-providers = models.setdefault("providers", {})
-for name, shared in load(repo / "models.shared.json")["providers"].items():
-    providers.setdefault(name, {}).update({k: v for k, v in shared.items() if k != "apiKey"})
-update("models.json", models)
-update("open-tui.json", load(repo / "open-tui.json"))
 
-for name in ("AGENTS.md", "agents", "prompts", "skills"):
-    source, dest = repo / name, agent / name
-    if dest.is_symlink() and dest.resolve() == source.resolve():
-        continue
-    if dest.exists() or dest.is_symlink():
-        shutil.move(dest, backup / name)
-    dest.symlink_to(source, target_is_directory=source.is_dir())
+def config_changes(agent: Path) -> list[Change]:
+    changes = []
+    for name in CONFIGS:
+        dest = agent / name
+        if dest.is_symlink():
+            raise ValueError(f'Настройки подключены ссылкой: {dest}. Проверь вручную.')
+        current = load(dest) if dest.exists() else {}
+        if name == 'settings.json':
+            updated = {**current, **load(PI / 'settings.shared.json')}
+        elif name == 'models.json':
+            providers = dict(current.get('providers', {}))
+            for provider, shared in load(PI / 'models.shared.json')['providers'].items():
+                fields = {k: v for k, v in shared.items() if k != 'apiKey'}
+                providers[provider] = {**providers.get(provider, {}), **fields}
+            updated = {**current, 'providers': providers}
+        else:
+            updated = load(PI / name)
+        if current != updated:
+            data = json.dumps(updated, indent=2, ensure_ascii=False) + '\n'
+            changes.append(Change(dest, content=data.encode()))
+    return changes
 
-if any(backup.iterdir()):
-    print(f"Резервная копия: {backup}")
-else:
-    backup.rmdir()
-    print("Настройки уже синхронизированы.")
+
+def link_changes(agent: Path, skills: Path, plugins: Path) -> list[Change]:
+    changes = []
+    sources = {agent / 'AGENTS.md': PI / 'AGENTS.md',
+               agent / 'extensions/agent-guard.ts': PI / 'extensions/agent-guard.ts'}
+    # Уже подключённые каталоги не раскрываем для записи через симлинк.
+    for folder in ('agents', 'prompts'):
+        target = agent / folder
+        origin = PI / folder
+        if not origin.is_dir():
+            raise ValueError(f'Нет каталога: {origin}')
+        if target.is_symlink():
+            if target.resolve() != origin:
+                raise ValueError(f'Посторонняя ссылка: {target}')
+        else:
+            for file in sorted(origin.glob('*.md')):
+                sources[target / file.name] = file
+
+    old = agent / 'skills'
+    if old.is_symlink():
+        # Перемещаем саму прежнюю ссылку, но никогда не её содержимое.
+        if old.resolve() != PI / 'skills' or skills == old:
+            raise ValueError(f'Сначала отдели ссылку на каталог вручную: {old}')
+        if old.exists() and any(p.name not in SKILLS for p in old.iterdir()):
+            raise ValueError(f'В {old} есть сторонние файлы. Сохрани их подключение вручную.')
+        changes.append(Change(old))
+    elif old != skills:
+        for name in SKILLS:
+            if os.path.lexists(old / name):
+                changes.append(Change(old / name))
+
+    for name in SKILLS:
+        plugin = 'flow' if name.startswith('flow-') else name
+        source = plugins / plugin / 'skills' / name
+        required = [source / 'SKILL.md']
+        if name in RESOURCES:
+            required.append(source / RESOURCES[name])
+        for file in required:
+            if not file.is_file():
+                raise ValueError(f'Не найден {file}. Проверь клон krapukhin-skills.')
+        sources[skills / name] = source
+
+    for dest, source in sources.items():
+        if not source.exists():
+            raise ValueError(f'Нет источника: {source}')
+        if dest.parent.is_symlink() or (dest.parent.exists() and not dest.parent.is_dir()):
+            raise ValueError(f'Ожидался обычный каталог: {dest.parent}')
+        if dest.is_symlink() and dest.resolve() == source.resolve():
+            continue
+        changes.append(Change(dest, source=source))
+    return changes
+
+
+def state(path: Path) -> str:
+    if path.is_symlink():
+        return f'link:{os.readlink(path)}'
+    if path.is_file():
+        return hashlib.sha256(path.read_bytes()).hexdigest()
+    return 'occupied' if path.exists() else 'absent'
+
+
+def restore(backup: Path, agent: Path, skills: Path) -> None:
+    if backup.is_symlink() or backup.resolve().parent != agent or not backup.name.startswith('sync-backup.'):
+        raise ValueError(f'Нужна резервная копия из {agent}')
+    entries = load(backup / 'changes.json')['changes']
+    allowed = {agent / name for name in (*CONFIGS, 'AGENTS.md', 'skills', 'extensions/agent-guard.ts')}
+    allowed.update(folder / name for folder in (agent / 'skills', skills) for name in SKILLS)
+    for i, entry in enumerate(entries):
+        dest = Path(entry['dest'])
+        profile_file = dest.parent in (agent / 'agents', agent / 'prompts') and dest.suffix == '.md'
+        if (dest not in allowed and not profile_file) or dest.parent.is_symlink():
+            raise ValueError(f'Неверный путь восстановления: {dest}')
+        if state(dest) != entry['expected']:
+            raise ValueError(f'После синхронизации путь изменился: {dest}. Откат отменён.')
+        if entry['saved'] and not os.path.lexists(backup / str(i)):
+            raise ValueError(f'Нет резервной копии для {dest}')
+    for i, entry in reversed(list(enumerate(entries))):
+        dest = Path(entry['dest'])
+        if os.path.lexists(dest):
+            dest.rename(backup / f'applied-{i}')
+        if entry['saved']:
+            (backup / str(i)).rename(dest)
+    (backup / 'changes.json').rename(backup / 'restored.json')
+    logger.info('Восстановлено из %s', backup)
+
+
+def apply(changes: list[Change], agent: Path) -> None:
+    agent.mkdir(parents=True, exist_ok=True)
+    backup = Path(tempfile.mkdtemp(prefix='sync-backup.', dir=agent))
+    logger.info('Резервная копия: %s', backup)
+    entries = [{'dest': str(c.dest), 'saved': os.path.lexists(c.dest), 'expected': c.expected()}
+               for c in changes]
+    manifest = backup / 'changes.json'
+    manifest.write_text(json.dumps({'changes': entries}, indent=2, ensure_ascii=False) + '\n')
+    applied = []
+    try:
+        for i, change in enumerate(changes):
+            dest = change.dest
+            dest.parent.mkdir(parents=True, exist_ok=True)
+            if entries[i]['saved']:
+                dest.rename(backup / str(i))
+            applied.append((i, dest))
+            if change.source is not None:
+                dest.symlink_to(change.source)
+            elif change.content is not None:
+                with (backup / f'new-{i}').open('xb') as tmp:
+                    os.fchmod(tmp.fileno(), 0o600)
+                    tmp.write(change.content)
+                (backup / f'new-{i}').rename(dest)
+    except (OSError, KeyboardInterrupt):
+        for i, dest in reversed(applied):
+            if state(dest) == entries[i]['expected'] and os.path.lexists(dest):
+                dest.rename(backup / f'applied-{i}')
+            if entries[i]['saved'] and not os.path.lexists(dest):
+                (backup / str(i)).rename(dest)
+        manifest.rename(backup / 'failed.json')
+        raise
+
+
+def main() -> int:
+    logging.basicConfig(level=logging.INFO, format='%(message)s')
+    parser = argparse.ArgumentParser(description=__doc__, allow_abbrev=False)
+    mode = parser.add_mutually_exclusive_group()
+    mode.add_argument('--check', action='store_true', help='показать изменения без записи')
+    mode.add_argument('--restore', type=Path, help='вернуть файлы из резервной копии')
+    parser.add_argument('--links-only', action='store_true', help='не менять JSON-настройки')
+    parser.add_argument('--replace', action='store_true', help='заменить конфликтующие пути с резервной копией')
+    args = parser.parse_args()
+    default = Path.home() / '.pi/agent'
+    agent = Path(os.environ.get('PI_CODING_AGENT_DIR', default)).expanduser().resolve()
+    # Тестовый профиль не должен изменять общие скиллы пользователя.
+    skills = Path.home() / '.agents/skills' if agent == default.resolve() else agent / 'skills'
+    skills_repo = os.environ.get('KRAPUKHIN_SKILLS_DIR', PI.parents[1] / 'krapukhin-skills')
+    plugins = Path(skills_repo).expanduser().resolve() / 'plugins'
+    if args.restore:
+        if args.replace or args.links_only:
+            parser.error('--restore нельзя совмещать с --replace или --links-only')
+        restore(args.restore.expanduser(), agent, skills)
+        return 0
+
+    changes = link_changes(agent, skills, plugins)
+    if not args.links_only:
+        changes.extend(config_changes(agent))
+    if not changes:
+        logger.info('Изменений нет.')
+        return 0
+    for change in changes:
+        label = 'Конфликт' if change.conflict else 'Изменение'
+        target = change.source or ('обновить настройки' if change.content else 'отключить старую копию')
+        logger.info('%s: %s → %s', label, change.dest, target)
+    if any(change.conflict for change in changes) and not args.replace:
+        logger.error('Без изменений. Проверь конфликты перед запуском с --replace.')
+        return 2
+    if args.check:
+        return 1
+    apply(changes, agent)
+    logger.info('Настройки синхронизированы. Выполни /reload в Pi.')
+    return 0
+
+
+if __name__ == '__main__':
+    try:
+        raise SystemExit(main())
+    except (OSError, ValueError, KeyError, TypeError) as error:
+        logger.error('Синхронизация не завершена: %s', error)
+        raise SystemExit(2)

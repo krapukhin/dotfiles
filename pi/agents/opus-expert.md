@@ -1,7 +1,7 @@
 ---
 name: opus-expert
 description: On-request second opinion, architecture planning, or read-only review of a Python/ML project
-model: "vsellm/anthropic/claude-opus-5.5"
+model: "openrouter/anthropic/claude-opus-5.5"
 tools: read, grep, find, ls
 extensions: []
 defaultContext: fresh
